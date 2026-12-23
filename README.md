@@ -44,7 +44,9 @@ does not change the analyser's offline contract.
   itself needs permissions this machine does not have). `docs/neon.md` records
   where Neon Postgres fits (the deployed service's database, not the scanner)
   and `infra/neon/schema.sql` is its schema; the runtime adapter is pending a
-  testable Neon branch.
+  testable Neon branch. The public front door is a Cloudflare Pages Worker
+  (`cloudflare/pages/_worker.js`, project `syrth`, `syrth-a38.pages.dev`); see
+  `docs/pages.md` for why Pages hosts the edge and not the scanner.
 
 Not here yet: Cloudflare deployment (Workers/Queues/D1/R2/Containers),
 Turnstile, Sentry, and bump.sh. Those are the deployed design; this slice is
