@@ -47,8 +47,8 @@ does not change the analyser's offline contract.
   testable Neon branch.
 
 Not here yet: Cloudflare deployment (Workers/Queues/D1/R2/Containers),
-Turnstile, Sentry, bump.sh, and the OpenAPI file. Those are the deployed design in
-the plan; this slice is the local service.
+Turnstile, Sentry, and bump.sh. Those are the deployed design; this slice is
+the local service. `docs/deploy.md` explains both shapes.
 
 ## Run it locally
 
@@ -61,7 +61,7 @@ PYTHONPATH=.. python -m syrth_web.server --port 8765
 ```
 
 Then open `http://127.0.0.1:8765/`. The local server scans synchronously in a
-background queue; the deployed design is described in the plan.
+background queue; `docs/deploy.md` describes the deployed design.
 
 ## Private repositories
 

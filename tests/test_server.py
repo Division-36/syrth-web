@@ -10,7 +10,6 @@ import urllib.request
 from pathlib import Path
 
 import pytest
-
 from syrth_web import jobs as jobs_module
 from syrth_web.pipeline import JobResult
 from syrth_web.server import Application, make_server

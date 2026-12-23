@@ -95,8 +95,8 @@ def digest(payload: dict[str, Any], limit: int = 40) -> str:
         "Summary: " + json.dumps(summary, sort_keys=True),
         "This is a risk-surface map, not a verdict.",
         "",
-        "Findings (first %d of %d):" % (min(limit, payload.get("total_findings") or 0),
-                                       payload.get("total_findings") or 0),
+        f"Findings (first {min(limit, payload.get('total_findings') or 0)} "
+        f"of {payload.get('total_findings') or 0}):",
     ]
     shown = 0
     for page in payload.get("pages") or []:

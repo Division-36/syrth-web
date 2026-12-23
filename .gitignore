@@ -10,6 +10,5 @@ __pycache__/
 venv/
 .pytest_cache/
 .ruff_cache/
-# Local scratch from the arena or experiments.
-.arena/
+# Local scratch.
 *.log

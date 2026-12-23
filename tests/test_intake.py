@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import pytest
-
 from syrth_web.intake import IntakeError, parse_repo_url
 
 

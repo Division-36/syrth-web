@@ -143,7 +143,7 @@ def clone_repository(
     except subprocess.TimeoutExpired:
         process.kill()
         process.communicate()
-        raise CloneError("clone_timeout", "the clone did not finish within its time limit")
+        raise CloneError("clone_timeout", "the clone did not finish within its time limit") from None
     finally:
         watchdog.join(timeout=2)
     if exceeded.is_set():

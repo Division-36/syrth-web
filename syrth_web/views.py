@@ -338,7 +338,7 @@ function copyText(text, el) {{
   }}).catch(() => {{}});
 }}
 </script>
-</body></html>""".encode("utf-8")
+</body></html>""".encode()
 
 
 # --------------------------------------------------------------------- pages
@@ -819,7 +819,7 @@ def report_page(
 <div class="split" style="margin-top:2rem">
   <div>
     <h2>feedback</h2>
-    {f'<div class="notice ok">thanks, your feedback was recorded.</div>' if feedback_saved else ''}
+    {'<div class="notice ok">thanks, your feedback was recorded.</div>' if feedback_saved else ''}
     <form method="post" action="/jobs/{_e(row['id'])}/feedback" class="panel">
       <div class="panel-body">
         <p class="faint" style="font-size:11px;letter-spacing:.12em;text-transform:uppercase;margin:0 0 .6rem">was this report useful?</p>

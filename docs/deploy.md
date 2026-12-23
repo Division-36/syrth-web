@@ -1,7 +1,7 @@
 # Deploying syrth-web
 
 Two shapes are supported. The first is what this directory can do today and is
-verified; the second is the design in the plan and is not built here.
+verified; the second is the deployed design and is not built here.
 
 ## 1. One Linux host behind Cloudflare (what is ready)
 
@@ -30,11 +30,11 @@ Data: `/data/jobs/<id>/` holds one row and its artifacts, deleted after 24 hours
 by the janitor (or immediately by the owner token). Back the volume up only if
 you want to keep *usage* data; reports are intentionally not backed up.
 
-## 2. Cloudflare-native (the plan's design)
+## 2. Cloudflare-native (the deployed design)
 
 Workers (web, dispatch, completion, janitor, canary), Queues, D1, R2 with a
 24-hour lifecycle, Containers for the scanner, Turnstile, WAF. It is a larger
-build and is not implemented in this slice. The plan's reasoning still applies:
+build and is not implemented in this slice. The reasoning still applies:
 the web tier never sees repository bytes, the scanner is the only component that
 touches untrusted code, and completion is event-driven.
 

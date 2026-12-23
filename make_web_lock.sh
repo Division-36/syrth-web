@@ -1,5 +1,5 @@
 #!/bin/bash
-cd /mnt/d/Axioms/Syrth/syrth-web || exit 1
+cd "$(dirname "$0")" || exit 1
 export PATH="$HOME/.local/bin:$PATH"
 pip-compile --generate-hashes --strip-extras \
   --output-file=requirements-web.lock requirements-web.in > /tmp/weblock.log 2>&1

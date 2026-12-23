@@ -6,7 +6,6 @@ import json
 import socket
 
 import pytest
-
 from syrth_web import llm
 from syrth_web.llm import AssistantError, ask, digest, validate_base_url
 

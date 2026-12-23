@@ -1,21 +1,26 @@
 """Seed the running preview server with finished, real reports."""
 
 import json
+import os
 import sys
 import time
 import uuid
 from pathlib import Path
 
-sys.path.insert(0, "/mnt/d/Axioms/Syrth")
-sys.path.insert(0, "/mnt/d/Axioms/Syrth/syrth-web")
+HERE = Path(__file__).resolve().parent
+ROOT = Path(os.environ.get("SYRTH_ROOT", HERE.parent))
+sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(HERE))
 
-from syrth_web.scan import scan_tree
-from syrth_web.store import JobStore
+import syrth  # noqa: E402
+from syrth_web.scan import scan_tree  # noqa: E402
+from syrth_web.store import JobStore  # noqa: E402
 
-root = Path("/mnt/d/Axioms/Syrth")
-store = JobStore(Path("/tmp/syrth-web-preview"))
+target = Path(os.environ.get("SYRTH_PREVIEW_TARGET", ROOT / "RLTESTS"))
+data = Path(os.environ.get("SYRTH_WEB_PREVIEW_DATA", "/tmp/syrth-web-preview"))
+store = JobStore(data)
 
-outcome = scan_tree(root / "RLTESTS", "https://github.com/Division-36/Syrth", commit="3f2a9c1d8e", ref="main")
+outcome = scan_tree(target, "https://github.com/Division-36/Syrth", commit="local-preview", ref="main")
 now = int(time.time())
 job_id = uuid.uuid4().hex
 summary = outcome.payload["summary"]
@@ -27,11 +32,11 @@ row = {
     "name": "Syrth",
     "canonical_url": "https://github.com/Division-36/Syrth",
     "requested_ref": "main",
-    "commit": "3f2a9c1d8e",
+    "commit": "local-preview",
     "status": "done",
     "error_code": None,
     "error_detail": None,
-    "syrth_version": "1.3.1",
+    "syrth_version": syrth.__version__,
     "findings_count": outcome.payload["total_findings"],
     "summary": summary,
     "cwe_counts": summary.get("by_cwe"),
