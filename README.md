@@ -41,7 +41,10 @@ does not change the analyser's offline contract.
   on bump.sh.
 - **Deployment**: `Dockerfile`, `docker-compose.yml` and `docs/deploy.md`; the
   image's install steps are verified in a clean environment (the Docker daemon
-  itself needs permissions this machine does not have).
+  itself needs permissions this machine does not have). `docs/neon.md` records
+  where Neon Postgres fits (the deployed service's database, not the scanner)
+  and `infra/neon/schema.sql` is its schema; the runtime adapter is pending a
+  testable Neon branch.
 
 Not here yet: Cloudflare deployment (Workers/Queues/D1/R2/Containers),
 Turnstile, Sentry, bump.sh, and the OpenAPI file. Those are the deployed design in
