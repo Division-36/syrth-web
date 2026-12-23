@@ -1,0 +1,2 @@
+# Optional service-side observability. The scanner never imports it.
+sentry-sdk>=2,<3

@@ -1,0 +1,25 @@
+services:
+  web:
+    build: .
+    ports:
+      - "127.0.0.1:8765:8765"
+    volumes:
+      - syrth-data:/data
+    environment:
+      # Only when the service sits behind Cloudflare or another proxy that sets
+      # CF-Connecting-IP. Directly exposed, this must be 0 or clients can spoof it.
+      SYRTH_WEB_TRUST_PROXY: "0"
+      SYRTH_WEB_WORKERS: "2"
+      # SENTRY_DSN: "https://..."
+      # SENTRY_ENVIRONMENT: "production"
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp:size=256m,noexec,nosuid,nodev
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+
+volumes:
+  syrth-data:

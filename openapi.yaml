@@ -1,0 +1,539 @@
+openapi: 3.1.0
+info:
+  title: SYRTH hosted analysis API
+  version: 0.2.0
+  summary: Analyse a Python repository and read the trace-certificate report.
+  description: |
+    Submit a GitHub or GitLab repository URL, poll the job, and read the SYRTH
+    report. SYRTH is a risk-surface mapper, not a verdict machine: the report is
+    evidence of sink contacts, not a statement that the code is safe or unsafe.
+    No accuracy, precision or recall claim is made.
+
+    Rate limits apply per client address. `POST /v1/analyses` is the only
+    endpoint that starts work.
+  license:
+    name: Proprietary
+servers:
+  - url: /
+tags:
+  - name: analyses
+  - name: meta
+paths:
+  /v1/analyses:
+    post:
+      tags: [analyses]
+      summary: Submit a repository for analysis
+      operationId: createAnalysis
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateRequest"
+            examples:
+              public:
+                value: { repo_url: "https://github.com/Division-36/Syrth" }
+              branch:
+                value: { repo_url: "https://github.com/Division-36/Syrth", ref: "main" }
+      responses:
+        "202":
+          description: Queued. The owner token is returned exactly once.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CreatedJob"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        "503":
+          $ref: "#/components/responses/Busy"
+  /v1/analyses/{id}:
+    parameters:
+      - $ref: "#/components/parameters/JobId"
+    get:
+      tags: [analyses]
+      summary: Job status and summary
+      operationId: getAnalysis
+      responses:
+        "200":
+          description: The job.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Job"
+        "410":
+          $ref: "#/components/responses/Gone"
+    delete:
+      tags: [analyses]
+      summary: Delete a job and its artifacts
+      operationId: deleteAnalysis
+      security:
+        - ownerToken: []
+      responses:
+        "200":
+          description: Deleted.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  deleted: { type: boolean, const: true }
+                required: [deleted]
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "410":
+          $ref: "#/components/responses/Gone"
+  /v1/analyses/{id}/report:
+    parameters:
+      - $ref: "#/components/parameters/JobId"
+      - name: page
+        in: query
+        required: false
+        schema: { type: integer, minimum: 1, default: 1 }
+        description: One-based page of the stored findings.
+    get:
+      tags: [analyses]
+      summary: One page of the report
+      operationId: getReportPage
+      responses:
+        "200":
+          description: The page plus the report totals.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReportEnvelope"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/NotReady"
+        "410":
+          $ref: "#/components/responses/Gone"
+  /v1/analyses/{id}/artifacts/{kind}:
+    parameters:
+      - $ref: "#/components/parameters/JobId"
+      - name: kind
+        in: path
+        required: true
+        schema: { type: string, enum: [json, sarif] }
+    get:
+      tags: [analyses]
+      summary: Download the full report
+      operationId: getArtifact
+      responses:
+        "200":
+          description: The complete artifact.
+          content:
+            application/json:
+              schema: {}
+            application/sarif+json:
+              schema: {}
+        "409":
+          $ref: "#/components/responses/NotReady"
+        "410":
+          $ref: "#/components/responses/Gone"
+  /v1/meta:
+    get:
+      tags: [meta]
+      summary: Service metadata and limits
+      operationId: getMeta
+      responses:
+        "200":
+          description: Version, retention and limits.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+  /v1/analyses/{id}/chat:
+    parameters:
+      - $ref: "#/components/parameters/JobId"
+    post:
+      tags: [analyses]
+      summary: Ask an AI provider about this report
+      description: |
+        Optional and bring-your-own-key. The key is used for this request only
+        and never stored. The report digest and the question are sent to the
+        provider the caller chooses; a custom endpoint must be https and resolve
+        to a public address.
+      operationId: askAboutReport
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [api_key, question]
+              properties:
+                provider:
+                  type: string
+                  enum: [openai, anthropic, groq, mistral, openrouter, custom]
+                  default: openai
+                model: { type: string }
+                api_key: { type: string, writeOnly: true }
+                base_url:
+                  type: string
+                  description: Required for the custom provider.
+                question: { type: string, maxLength: 2000 }
+      responses:
+        "200":
+          description: The provider's answer.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [answer]
+                properties:
+                  answer: { type: string }
+                  provider: { type: string }
+                  model: { type: string }
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "410":
+          $ref: "#/components/responses/Gone"
+        "502":
+          description: The provider could not be reached or refused the request.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+  /v1/analyses/{id}/feedback:
+    parameters:
+      - $ref: "#/components/parameters/JobId"
+    post:
+      tags: [analyses]
+      summary: Record a vote or a comment about a report
+      operationId: createFeedback
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                vote: { type: string, enum: [up, down] }
+                comment: { type: string, maxLength: 2000 }
+      responses:
+        "201":
+          description: Recorded.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id: { type: integer }
+                required: [id]
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "410":
+          $ref: "#/components/responses/Gone"
+  /v1/stats:
+    get:
+      tags: [meta]
+      summary: Aggregates over the collected dataset
+      operationId: getStats
+      responses:
+        "200":
+          description: Totals, per-CWE, per-severity, per-day and top repositories.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+  /v1/dataset.jsonl:
+    get:
+      tags: [meta]
+      summary: Index of the collected dataset, one JSON object per line
+      operationId: getDatasetIndex
+      responses:
+        "200":
+          description: Repository, commit, licence, counts and the result/input links.
+          content:
+            application/x-ndjson:
+              schema:
+                type: string
+  /v1/dataset/results/{id}.json:
+    parameters:
+      - $ref: "#/components/parameters/JobId"
+    get:
+      tags: [meta]
+      summary: The full SYRTH result of one collected analysis
+      operationId: getDatasetResult
+      responses:
+        "200":
+          description: The report.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /v1/dataset/inputs/{id}.tar.gz:
+    parameters:
+      - $ref: "#/components/parameters/JobId"
+    get:
+      tags: [meta]
+      summary: The scanned input of one collected analysis, compressed
+      operationId: getDatasetInput
+      responses:
+        "200":
+          description: A gzip tarball of the checked-out sources.
+          content:
+            application/gzip:
+              schema:
+                type: string
+                format: binary
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /v1/dataset/meta/{id}.json:
+    parameters:
+      - $ref: "#/components/parameters/JobId"
+    get:
+      tags: [meta]
+      summary: Provenance of one collected analysis (repository, commit, licence)
+      operationId: getDatasetMeta
+      responses:
+        "200":
+          description: The metadata record.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /openapi.yaml:
+    get:
+      tags: [meta]
+      summary: This description
+      operationId: getOpenApi
+      responses:
+        "200":
+          description: The OpenAPI document.
+          content:
+            application/yaml:
+              schema:
+                type: string
+  /healthz:
+    get:
+      tags: [meta]
+      summary: Liveness
+      operationId: healthz
+      responses:
+        "200":
+          description: Alive.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok: { type: boolean, const: true }
+                required: [ok]
+components:
+  securitySchemes:
+    ownerToken:
+      type: http
+      scheme: bearer
+      description: The per-job owner token returned once by `POST /v1/analyses`.
+  parameters:
+    JobId:
+      name: id
+      in: path
+      required: true
+      schema: { type: string, pattern: "^[0-9a-f]{32}$" }
+  responses:
+    BadRequest:
+      description: The URL, ref or body is not acceptable.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    Forbidden:
+      description: Missing or wrong owner token.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    Gone:
+      description: Unknown job, or its 24-hour retention has passed.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    NotFound:
+      description: No such resource or page.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    NotReady:
+      description: The job has not written its report yet.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    RateLimited:
+      description: Too many submissions from this client.
+      headers:
+        Retry-After:
+          schema: { type: integer }
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    Busy:
+      description: Too many jobs are queued.
+      headers:
+        Retry-After:
+          schema: { type: integer }
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+  schemas:
+    CreateRequest:
+      type: object
+      additionalProperties: false
+      required: [repo_url]
+      properties:
+        repo_url:
+          type: string
+          maxLength: 2048
+          description: https GitHub or GitLab repository URL.
+          examples: ["https://github.com/Division-36/Syrth"]
+        ref:
+          type: [string, "null"]
+          maxLength: 255
+          description: Branch or tag. Commit ids are rejected in v1.
+        token:
+          type: string
+          writeOnly: true
+          description: |
+            Optional read-only GitHub or GitLab token for a private repository.
+            It is used for the clone only, held in memory, and never stored.
+            Supplying it requires `ack: true`.
+        ack:
+          type: boolean
+          description: |
+            Confirms that the token is used for this clone only and that the
+            submitter is responsible for the repositories it can read. Required
+            when `token` is present.
+        collect:
+          type: boolean
+          default: true
+          description: |
+            Keep the result in the open dataset. Ignored (always false) when a
+            token is used or the repository's licence does not allow reuse.
+    Problem:
+      type: object
+      properties:
+        error: { type: string }
+        detail: { type: string }
+      required: [error]
+    Job:
+      type: object
+      additionalProperties: true
+      required: [id, status, canonical_url, created_at, expires_at]
+      properties:
+        id: { type: string, pattern: "^[0-9a-f]{32}$" }
+        status:
+          type: string
+          enum: [queued, starting, done, failed, cancelled]
+        host: { type: string, enum: [github.com, gitlab.com] }
+        owner: { type: string }
+        name: { type: string }
+        canonical_url: { type: string, format: uri }
+        requested_ref: { type: [string, "null"] }
+        commit: { type: [string, "null"] }
+        error_code: { type: [string, "null"] }
+        error_detail: { type: [string, "null"] }
+        syrth_version: { type: [string, "null"] }
+        findings_count: { type: [integer, "null"] }
+        summary:
+          type: [object, "null"]
+          additionalProperties: true
+        created_at: { type: integer }
+        started_at: { type: [integer, "null"] }
+        finished_at: { type: [integer, "null"] }
+        expires_at: { type: integer }
+    CreatedJob:
+      allOf:
+        - $ref: "#/components/schemas/Job"
+        - type: object
+          required: [owner_token, status_url]
+          properties:
+            owner_token:
+              type: string
+              description: Returned once. Needed to delete the job.
+            status_url: { type: string }
+    Finding:
+      type: object
+      additionalProperties: true
+      description: SYRTH's own finding dictionary, field names unchanged.
+      properties:
+        function: { type: string }
+        lineno: { type: integer }
+        cwe: { type: string }
+        category: { type: string }
+        confidence: { type: number, minimum: 0, maximum: 1 }
+        detector: { type: string }
+        severity: { type: string }
+        origins:
+          type: array
+          items: { type: string }
+        sink: { type: string }
+        sink_call: { type: string }
+        sink_arg: { type: string }
+        steps:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+        kills:
+          type: array
+          items: { type: string }
+        file: { type: string }
+        reasons:
+          type: array
+          items: { type: string }
+        trace_id: { type: string }
+        below_threshold: { type: boolean }
+    ReportEnvelope:
+      type: object
+      required: [repo, total_findings, page, findings, suppression]
+      properties:
+        repo: { type: string }
+        requested_ref: { type: [string, "null"] }
+        commit: { type: string }
+        syrth_version: { type: string }
+        summary:
+          type: object
+          additionalProperties: true
+        coverage:
+          type: object
+          properties:
+            parse_errors: { type: integer }
+            errors: { type: integer }
+        suppression:
+          type: object
+          required: [applied, note]
+          properties:
+            applied: { type: boolean, const: false }
+            note: { type: string }
+        total_findings: { type: integer }
+        pages_stored: { type: integer }
+        page_size: { type: integer }
+        truncated: { type: boolean }
+        page: { type: integer }
+        findings:
+          type: array
+          items:
+            $ref: "#/components/schemas/Finding"
+        errors:
+          type: array
+          items:
+            type: array
+            items: { type: string }

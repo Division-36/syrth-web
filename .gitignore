@@ -1,0 +1,15 @@
+# Local runtime data: job rows, artifacts and the collected dataset.
+data/
+# Build inputs and outputs.
+*.whl
+dist/
+build/
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+# Local scratch from the arena or experiments.
+.arena/
+*.log
