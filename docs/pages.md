@@ -36,17 +36,20 @@ or `npx wrangler pages secret put ORIGIN --project-name syrth`) and redeploy.
 
 ## What is true today
 
-- The front door is deployed and live at `https://syrth-a38.pages.dev`
-  (verified: `GET /` -> `200` with the project page, `GET /frontdoor.json` ->
-  `origin_configured: false`, app routes -> `503` until an origin is set).
+- The front door is deployed and live at `https://syrth-a38.pages.dev`.
   It was published through the Cloudflare API (`pages_deployments_create`
   with a `_worker.js`, `_routes.json` and an empty `manifest`), which needs
   no local Wrangler login. The readable source is `cloudflare/pages/_worker.js`
   in this repository; `npx wrangler pages deploy cloudflare/pages` publishes
   the same front door when a Wrangler login exists.
-- The Python origin is not deployed yet. It is the Docker image in this
-  repository, and it needs a host with a persistent volume or Neon plus object
-  storage. Once it has an https origin, set this project's `ORIGIN` variable
-  and the front door proxies the whole app.
+- **The functions work on the live site.** `ORIGIN` points at a Cloudflare
+  quick tunnel to the Python service running on a local machine, so the full
+  app (form, analyses, reports, stats) is served at `syrth-a38.pages.dev`
+  (verified: `GET /` `200` with the analysis form, `/healthz` and `/stats`
+  `200`, proxied with `x-syrth-front-door: pages`). This is a demo origin:
+  a quick-tunnel URL changes on every restart and the machine must stay on.
+  Production needs a real https origin (a Linux host running the Docker
+  image, or Cloudflare Containers); changing `ORIGIN` is the only change
+  required to move to it.
 - The Pages project has no custom domain: the account has no zones yet, and
   `syrth.pages.dev` is already taken, hence `syrth-a38.pages.dev`.

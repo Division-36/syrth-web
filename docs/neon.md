@@ -21,7 +21,13 @@ Short answer: Neon has a real job in the **deployed** service and no job in the
 ## What exists now, and what is pending
 
 - `infra/neon/schema.sql`: the production schema (jobs, feedback, events, meta) with `uuid`, `timestamptz`, `jsonb` and the indexes the queries need.
-- **Pending:** the runtime adapter. The store interface is already narrow (`JobStore` in `syrth_web/store.py`), but writing a Postgres adapter without a Neon branch to test it against would produce unverified code, and this project does not ship that. When a branch and `DATABASE_URL` exist, the adapter is written and the same test suite runs against both stores.
+- **Done (2026-12-25):** the Neon project `syrth-web` (`patient-fire-23554804`,
+  `aws-eu-central-1`) exists and the schema is applied and verified there
+  (all four tables present, `schema_version = 1`).
+- **Pending:** the runtime adapter. The store interface is already narrow (`JobStore` in `syrth_web/store.py`); the adapter is written against the applied
+  schema and the same test suite runs against both stores. Connection string:
+  `neon connection-string --project-id patient-fire-23554804 --pooled`
+  (a credential — keep it in the deployment's secret store, never commit it).
 
 ## Configuration (when the adapter lands)
 
